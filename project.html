@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vue.js Shop - Product List with Cart</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+    <style>
+        :root {
+            --primary: #3498db;
+            --secondary: #2ecc71;
+            --accent: #e74c3c;
+            --light: #f8f9fa;
+            --dark: #343a40;
+        }
+        
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .navbar {
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .card {
+            transition: transform 0.3s, box-shadow 0.3s;
+            border: none;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        
+        .product-image {
+            height: 200px;
+            object-fit: cover;
+            background-color: #f5f5f5;
+            width: 100%;
+        }
+        
+        .cart-icon {
+            position: relative;
+        }
+        
+        .cart-count {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background-color: var(--accent);
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .btn-add-to-cart {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            transition: background-color 0.3s;
+        }
+        
+        .btn-add-to-cart:hover {
+            background-color: #2980b9;
+        }
+        
+        .cart-item {
+            border-bottom: 1px solid #eee;
+            padding: 15px 0;
+        }
+        
+        .cart-item:last-child {
+            border-bottom: none;
+        }
+        
+        .empty-cart {
+            text-align: center;
+            padding: 40px 0;
+            color: #6c757d;
+        }
+        
+        .empty-cart i {
+            font-size: 5rem;
+            margin-bottom: 20px;
+            color: #dee2e6;
+        }
+        
+        .discount-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background-color: var(--secondary);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        
+        .price {
+            color: var(--primary);
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+        
+        .original-price {
+            text-decoration: line-through;
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+        
+        .cart-summary {
+            background-color: var(--light);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        
+        .category-filter {
+            margin-bottom: 20px;
+        }
+        
+        .category-btn {
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .product-image-container {
+            height: 200px;
+            overflow: hidden;
+            background-color: #f5f5f5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .default-product-image {
+            font-size: 3rem;
+            color: #ccc;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- Navbar -->
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+            <div class="container">
+                <a class="navbar-brand" href="#">
+                    <i class="fas fa-shopping-bag me-2"></i>VueShop
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item">
+                            <a class="nav-link active" href="#">Home</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#">Products</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#">Categories</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#">About</a>
+                        </li>
+                    </ul>
+                    <div class="d-flex">
+                        <div class="cart-icon mx-3" @click="showCart = !showCart">
+                            <i class="fas fa-shopping-cart fa-lg text-white"></i>
+                            <span class="cart-count" v-if="cartCount > 0">{{ cartCount }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container mt-4">
+            <div class="row">
+                
+                <div class="col-md-3">
+                    <div class="card p-3 mb-4">
+                        <h5>Categories</h5>
+                        <div class="category-filter">
+                            <button 
+                                v-for="category in categories" 
+                                :key="category"
+                                @click="setCategoryFilter(category)"
+                                :class="['btn', 'btn-sm', 'category-btn', activeCategory === category ? 'btn-primary' : 'btn-outline-primary']">
+                                {{ category }}
+                            </button>
+                            <button 
+                                @click="setCategoryFilter(null)"
+                                :class="['btn', 'btn-sm', 'category-btn', activeCategory === null ? 'btn-primary' : 'btn-outline-primary']">
+                                All Products
+                            </button>
+                        </div>
+                        
+                        <h5 class="mt-4">Price Range</h5>
+                        <div class="range-slider">
+                            <input type="range" class="form-range" min="0" max="1000" v-model="priceRange">
+                            <div class="d-flex justify-content-between">
+                                <small>Eg0</small>
+                                <small>Eg{{ priceRange }}</small>
+                            </div>
+                        </div>
+                        
+                        <h5 class="mt-4">Availability</h5>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="inStock" v-model="inStockOnly">
+                            <label class="form-check-label" for="inStock">
+                                In stock only
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <h2 class="mb-4">Products</h2>
+                    
+                    <div class="row">
+                        <div v-for="product in filteredProducts" :key="product.id" class="col-lg-6 mb-4">
+                            <div class="card h-100">
+                                <div class="position-relative">
+                                    <div class="product-image-container">
+                                        <img 
+                                            :src="getProductImage(product)" 
+                                            :alt="product.name"
+                                            class="product-image"
+                                            @error="handleImageError($event, product)">
+                                        <div v-if="!product.imageLoaded" class="default-product-image">
+                                            <i class="fas fa-image"></i>
+                                        </div>
+                                    </div>
+                                    <span v-if="product.discount" class="discount-badge">Save {{ product.discount }}%</span>
+                                </div>
+                                <div class="card-body">
+                                    <h5 class="card-title">{{ product.name }}</h5>
+                                    <p class="card-text text-muted">{{ product.description }}</p>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <span class="price">{{ calculatePrice(product) }}</span>
+                                            <span v-if="product.discount" class="original-price ms-2">{{ product.price }}</span>
+                                        </div>
+                                        <span :class="['badge', product.inStock ? 'bg-success' : 'bg-danger']">
+                                            {{ product.inStock ? 'In Stock' : 'Out of Stock' }}
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="card-footer bg-white">
+                                    <button 
+                                        @click="addToCart(product)" 
+                                        :disabled="!product.inStock"
+                                        class="btn btn-add-to-cart w-100">
+                                        <i class="fas fa-cart-plus me-2"></i>
+                                        {{ product.inStock ? 'Add to Cart' : 'Out of Stock' }}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div v-if="filteredProducts.length === 0" class="text-center py-5">
+                        <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                        <h4>No products found</h4>
+                        <p class="text-muted">Try adjusting your filters to find what you're looking for.</p>
+                    </div>
+                </div>
+
+                <!-- Shopping Cart -->
+                <div class="col-md-3">
+                    <div class="sticky-top" style="top: 80px;">
+                        <div class="card">
+                            <div class="card-header bg-dark text-white">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-shopping-cart me-2"></i>
+                                    Shopping Cart
+                                </h5>
+                            </div>
+                            <div class="card-body p-0">
+                                <div v-if="cart.length === 0" class="empty-cart">
+                                    <i class="fas fa-shopping-cart"></i>
+                                    <p>Your cart is empty</p>
+                                </div>
+                                
+                                <div v-else>
+                                    <div v-for="item in cart" :key="item.product.id" class="cart-item px-3">
+                                        <div class="d-flex justify-content-between">
+                                            <div>
+                                                <h6 class="mb-1">{{ item.product.name }}</h6>
+                                                <small class="text-muted">Eg{{ calculatePrice(item.product) }} x {{ item.quantity }}</small>
+                                            </div>
+                                            <div>
+                                                <span class="price">Eg{{ (calculatePrice(item.product) * item.quantity).toFixed(2) }}</span>
+                                                <div class="btn-group btn-group-sm ms-2">
+                                                    <button @click="decreaseQuantity(item)" class="btn btn-outline-secondary">-</button>
+                                                    <button @click="increaseQuantity(item)" class="btn btn-outline-secondary">+</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="cart-summary m-3">
+                                        <div class="d-flex justify-content-between mb-2">
+                                            <span>Subtotal:</span>
+                                            <span>Eg{{ cartSubtotal.toFixed(2) }}</span>
+                                        </div>
+                                        <div class="d-flex justify-content-between mb-2">
+                                            <span>Tax (10%):</span>
+                                            <span>Eg{{ cartTax.toFixed(2) }}</span>
+                                        </div>
+                                        <div class="d-flex justify-content-between mb-3 fw-bold">
+                                            <span>Total:</span>
+                                            <span>Eg{{ cartTotal.toFixed(2) }}</span>
+                                        </div>
+                                        <button class="btn btn-success w-100">Proceed to Checkout</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        new Vue({
+            el: '#app',
+            data: {
+                showCart: true,
+                activeCategory: null,
+                priceRange: 1000,
+                inStockOnly: false,
+                categories: ['Electronics', 'Clothing', 'Books', 'Home'],
+                products: [
+                    { id: 1, name: 'Wireless Headphones', description: 'Noise cancelling wireless headphones', price: 199.99, discount: 15, category: 'Electronics', inStock: true, image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60', imageLoaded: true },
+                    { id: 2, name: 'Smart Watch', description: 'Fitness tracker and smartwatch', price: 249.99, discount: 0, category: 'Electronics', inStock: true, image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60', imageLoaded: true },
+                    { id: 3, name: 'Cotton T-Shirt', description: '100% cotton premium t-shirt', price: 29.99, discount: 10, category: 'Clothing', inStock: true, image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60', imageLoaded: true },
+                    { id: 4, name: 'Programming Book', description: 'Introduction to JavaScript programming', price: 39.99, discount: 0, category: 'Books', inStock: false, image: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60', imageLoaded: true },
+                    { id: 5, name: 'Desk Lamp', description: 'LED desk lamp with adjustable brightness', price: 49.99, discount: 20, category: 'Home', inStock: true, image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60', imageLoaded: true },
+                    { id: 6, name: 'Novel', description: 'Bestselling fiction novel', price: 14.99, discount: 5, category: 'Books', inStock: true, image: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60', imageLoaded: true },
+                    { id: 7, name: 'Bluetooth Speaker', description: 'Portable waterproof speaker', price: 79.99, discount: 25, category: 'Electronics', inStock: true, image: 'https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60', imageLoaded: true },
+                    { id: 8, name: 'Coffee Maker', description: 'Automatic drip coffee maker', price: 89.99, discount: 0, category: 'Home', inStock: false, image: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60', imageLoaded: true },
+                ],
+                cart: []
+            },
+            computed: {
+                cartCount() {
+                    return this.cart.reduce((total, item) => total + item.quantity, 0);
+                },
+                filteredProducts() {
+                    return this.products.filter(product => {
+                        
+                        if (this.activeCategory && product.category !== this.activeCategory) {
+                            return false;
+                        }
+                        
+                        
+                        if (product.price > this.priceRange) {
+                            return false;
+                        }
+                        
+                        if (this.inStockOnly && !product.inStock) {
+                            return false;
+                        }
+                        
+                        return true;
+                    });
+                },
+                cartSubtotal() {
+                    return this.cart.reduce((total, item) => {
+                        return total + (this.calculatePrice(item.product) * item.quantity);
+                    }, 0);
+                },
+                cartTax() {
+                    return this.cartSubtotal * 0.1;
+                },
+                cartTotal() {
+                    return this.cartSubtotal + this.cartTax;
+                }
+            },
+            methods: {
+                addToCart(product) {
+                    const existingItem = this.cart.find(item => item.product.id === product.id);
+                    
+                    if (existingItem) {
+                        existingItem.quantity++;
+                    } else {
+                        this.cart.push({
+                            product: product,
+                            quantity: 1
+                        });
+                    }
+                },
+                increaseQuantity(item) {
+                    item.quantity++;
+                },
+                decreaseQuantity(item) {
+                    item.quantity--;
+                    
+                    if (item.quantity === 0) {
+                        this.cart = this.cart.filter(cartItem => cartItem !== item);
+                    }
+                },
+                calculatePrice(product) {
+                    if (product.discount) {
+                        return (product.price * (1 - product.discount / 100)).toFixed(2);
+                    }
+                    return product.price;
+                },
+                setCategoryFilter(category) {
+                    this.activeCategory = category;
+                },
+                getProductImage(product) {
+                    if (product.image && product.image.startsWith('http')) {
+                        return product.image;
+                    }
+                    return 'data:image/svg+xml;charset=UTF-8,%3Csvg%20width%3D%22286%22%20height%3D%22180%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20286%20180%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3Cstyle%20type%3D%22text%2Fcss%22%3E%23holder_17bf11c6a8d%20text%20%7B%20fill%3A%23999%3Bfont-weight%3Anormal%3Bfont-family%3A-apple-system%2CBlinkMacSystemFont%2C%26quot%3BSegoe%20UI%26quot%3B%2CRoboto%2C%26quot%3BHelvetica%20Neue%26quot%3B%2CArial%2C%26quot%3BNoto%20Sans%26quot%3B%2Csans-serif%2C%26quot%3BApple%20Color%20Emoji%26quot%3B%2C%26quot%3BSegoe%20UI%20Emoji%26quot%3B%2C%26quot%3BSegoe%20UI%20Symbol%26quot%3B%2C%26quot%3BNoto%20Color%20Emoji%3B%20%7D%20%7D%3C%2Fstyle%3E%3C%2Fdefs%3E%3Cg%20id%3D%22holder_17bf11c6a8d%22%3E%3Crect%20width%3D%22286%22%20height%3D%22180%22%20fill%3D%22%23f5f5f5%22%3E%3C%2Frect%3E%3Cg%3E%3Ctext%20x%3D%22107.1953125%22%20y%3D%2296.3%22%3E286x180%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E';
+                },
+                handleImageError(event, product) {
+                    
+                    product.imageLoaded = false;
+                    event.target.style.display = 'none';
+                }
+            }
+        });
+    </script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
